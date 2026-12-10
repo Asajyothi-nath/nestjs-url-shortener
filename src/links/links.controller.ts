@@ -49,6 +49,13 @@ export class LinksController {
     return this.linksService.create(createLinkDto);
   }
 
+  // MUST stay above @Get(':code') so /links is not treated as a :code parameter
+  @Get('links')
+  @ApiOperation({ summary: '2. View All Created Short Links' })
+  findAll() {
+    return this.linksService.findAll();
+  }
+
   @Get(':code')
   @ApiExcludeEndpoint()
   async redirect(
