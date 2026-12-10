@@ -27,6 +27,10 @@ export class LinksService {
     private readonly cacheManager: Cache,
   ) {}
 
+  private getBaseUrl(): string {
+    return process.env.BASE_URL || `http://localhost:${process.env.PORT ?? 3000}`;
+  }
+
   private generateRandomCode(length = 7): string {
     return randomBytes(Math.ceil(length * 0.75))
       .toString('base64url')
@@ -67,7 +71,6 @@ export class LinksService {
 
     const savedLink = await this.linkRepository.save(newLink);
 
-    // Pre-warm the cache immediately upon creation
     await this.cacheManager.set(`link:${savedLink.shortCode}`, {
       id: savedLink.id,
       originalUrl: savedLink.originalUrl,
@@ -77,8 +80,20 @@ export class LinksService {
 
     return {
       ...savedLink,
-      shortUrl: `http://localhost:${process.env.PORT ?? 3000}/${savedLink.shortCode}`,
+      shortUrl: `${this.getBaseUrl()}/${savedLink.shortCode}`,
     };
+  }
+
+  async findAll() {
+    const links = await this.linkRepository.find({
+      order: { createdAt: 'DESC' },
+    });
+
+    const baseUrl = this.getBaseUrl();
+    return links.map((link) => ({
+      ...link,
+      shortUrl: `${baseUrl}/${link.shortCode}`,
+    }));
   }
 
   async resolveAndTrack(
@@ -95,7 +110,6 @@ export class LinksService {
       expiresAt: Date | null;
     }>(cacheKey);
 
-    // Cache Miss -> Fetch from MySQL and store in cache
     if (!linkData) {
       const link = await this.linkRepository.findOne({
         where: { shortCode },
@@ -121,7 +135,6 @@ export class LinksService {
       throw new GoneException(`Short link "${shortCode}" has expired`);
     }
 
-    // Record the click asynchronously so redirect stays fast
     this.analyticsService
       .recordClick(linkData.id, ipAddress, userAgent, referer)
       .catch((err) => console.error('Failed to record click:', err));
