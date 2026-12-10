@@ -14,20 +14,18 @@ import { AnalyticsModule } from './analytics/analytics.module';
     ConfigModule.forRoot({
       isGlobal: true,
     }),
-    // 1. Global In-Memory Cache (caches hot short links for 5 minutes)
     CacheModule.register({
       isGlobal: true,
-      ttl: 300000, // 300,000 ms = 5 minutes
-      max: 1000,   // Store up to 1,000 frequently clicked links in RAM
+      ttl: 300000,
+      max: 1000,
     }),
-    // 2. Global Rate Limiter (max 20 requests per 60 seconds per IP)
     ThrottlerModule.forRoot([
       {
         ttl: 60000,
         limit: 20,
       },
     ]),
-        TypeOrmModule.forRootAsync({
+    TypeOrmModule.forRootAsync({
       imports: [ConfigModule],
       inject: [ConfigService],
       useFactory: (configService: ConfigService) => ({
@@ -45,14 +43,12 @@ import { AnalyticsModule } from './analytics/analytics.module';
             : false,
       }),
     }),
-
     AnalyticsModule,
     LinksModule,
   ],
   controllers: [AppController],
   providers: [
     AppService,
-    // Applies rate limiting globally across all routes
     {
       provide: APP_GUARD,
       useClass: ThrottlerGuard,
