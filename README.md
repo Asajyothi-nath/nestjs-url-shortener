@@ -1,3 +1,6 @@
+## 🌐 Live Demo
+* **Interactive Swagger API Docs:** https://onrender.com
+
 # 🔗 Smart URL Shortener & Click Analytics API
 
 A scalable, production-oriented REST API built with **NestJS**, **TypeScript**, **TypeORM**, and **MySQL**. It converts long URLs into clean short links (with optional custom aliases and expiration dates), accelerates redirects using **in-memory caching**, prevents abuse via **rate limiting**, and tracks **real-time click analytics**.
