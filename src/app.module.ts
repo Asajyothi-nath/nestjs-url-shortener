@@ -27,7 +27,7 @@ import { AnalyticsModule } from './analytics/analytics.module';
         limit: 20,
       },
     ]),
-    TypeOrmModule.forRootAsync({
+        TypeOrmModule.forRootAsync({
       imports: [ConfigModule],
       inject: [ConfigService],
       useFactory: (configService: ConfigService) => ({
@@ -39,8 +39,13 @@ import { AnalyticsModule } from './analytics/analytics.module';
         database: configService.get<string>('DB_NAME'),
         autoLoadEntities: true,
         synchronize: true,
+        ssl:
+          configService.get<string>('DB_SSL') === 'true'
+            ? { rejectUnauthorized: false }
+            : false,
       }),
     }),
+
     AnalyticsModule,
     LinksModule,
   ],
