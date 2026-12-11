@@ -1,5 +1,7 @@
 ## 🌐 Live Demo
-* **Interactive Swagger API Docs:** https://onrender.com
+* **Live Web App (UI):** https://nestjs-url-shortener-7ti9.onrender.com/
+* **Interactive Swagger API Docs:** https://nestjs-url-shortener-7ti9.onrender.com/api/docs
+* *(Note: Hosted on Render's free tier—please allow ~30 seconds for the server to wake up on the initial visit).*
 
 # 🔗 Smart URL Shortener & Click Analytics API
 
