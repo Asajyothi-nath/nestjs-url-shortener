@@ -14,6 +14,7 @@ import { randomBytes } from 'crypto';
 import { Link } from './entities/link.entity';
 import { CreateLinkDto } from './dto/create-link.dto';
 import { AnalyticsService } from '../analytics/analytics.service';
+import { AiService } from './ai.service';
 
 @Injectable()
 export class LinksService {
@@ -23,6 +24,7 @@ export class LinksService {
     @InjectRepository(Link)
     private readonly linkRepository: Repository<Link>,
     private readonly analyticsService: AnalyticsService,
+    private readonly aiService: AiService,
     @Inject(CACHE_MANAGER)
     private readonly cacheManager: Cache,
   ) {}
@@ -37,8 +39,20 @@ export class LinksService {
       .slice(0, length);
   }
 
+  private sanitizeSlug(rawSlug: string): string {
+    return rawSlug
+      .toLowerCase()
+      .replace(/[^a-z0-9-]/g, '-')
+      .replace(/-+/g, '-')
+      .replace(/^-|-$/g, '')
+      .slice(0, 20);
+  }
+
   async create(createLinkDto: CreateLinkDto) {
     const { originalUrl, customAlias, expiresAt } = createLinkDto;
+
+    // Ask Gemini AI for a smart alias, summary, and category
+    const aiResult = await this.aiService.analyzeUrl(originalUrl);
     let shortCode = customAlias;
 
     if (shortCode) {
@@ -53,13 +67,33 @@ export class LinksService {
         throw new ConflictException(`Alias "${shortCode}" is already in use`);
       }
     } else {
-      let isUnique = false;
-      while (!isUnique) {
-        shortCode = this.generateRandomCode(7);
-        const existing = await this.linkRepository.findOne({
-          where: { shortCode },
+      // Try using Gemini's suggested alias first if valid and available
+      const aiSlug = aiResult?.suggestedAlias
+        ? this.sanitizeSlug(aiResult.suggestedAlias)
+        : '';
+
+      if (
+        aiSlug.length >= 3 &&
+        !this.reservedCodes.includes(aiSlug)
+      ) {
+        const existingAi = await this.linkRepository.findOne({
+          where: { shortCode: aiSlug },
         });
-        if (!existing) isUnique = true;
+        if (!existingAi) {
+          shortCode = aiSlug;
+        }
+      }
+
+      // Fallback to random 7-character code if AI didn't provide an available slug
+      if (!shortCode) {
+        let isUnique = false;
+        while (!isUnique) {
+          shortCode = this.generateRandomCode(7);
+          const existing = await this.linkRepository.findOne({
+            where: { shortCode },
+          });
+          if (!existing) isUnique = true;
+        }
       }
     }
 
@@ -67,6 +101,8 @@ export class LinksService {
       shortCode,
       originalUrl,
       expiresAt: expiresAt ? new Date(expiresAt) : null,
+      aiSummary: aiResult?.summary ?? null,
+      category: aiResult?.category ?? null,
     });
 
     const savedLink = await this.linkRepository.save(newLink);

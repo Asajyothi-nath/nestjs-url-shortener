@@ -24,6 +24,13 @@ export class Link {
   @Column({ type: 'datetime', nullable: true })
   expiresAt: Date | null;
 
+  @Column({ type: 'varchar', length: 255, nullable: true })
+  aiSummary: string | null;
+
+  @Column({ type: 'varchar', length: 50, nullable: true })
+  category: string | null;
+
+
   @CreateDateColumn()
   createdAt: Date;
 
