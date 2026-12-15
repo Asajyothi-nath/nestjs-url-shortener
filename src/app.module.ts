@@ -37,6 +37,9 @@ import { AnalyticsModule } from './analytics/analytics.module';
         database: configService.get<string>('DB_NAME'),
         autoLoadEntities: true,
         synchronize: true,
+        extra:{
+          connectionLimit:3, //Stay safely within Clever Cloud's 5-connection limit
+        },
         ssl:
           configService.get<string>('DB_SSL') === 'true'
             ? { rejectUnauthorized: false }
